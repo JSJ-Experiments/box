@@ -29,7 +29,13 @@ exit-node proxy unless you intentionally want every tsnet node kept online.
     - name: ssh
       listen: 8022
       target: 127.0.0.1:8022
+  service-forwards-lazy: true
 ```
+
+With `service-forwards-lazy: true`, merely defining the forwards does not start
+the tsnet node. The listeners are attached after that Tailscale outbound is
+first used for traffic or explicitly awakened through the Tailscale controller
+API/UI. This avoids keeping a management-only tsnet client online all day.
 
 Bind Mihomo's controller to loopback and set a non-empty secret:
 
@@ -163,8 +169,9 @@ maximum throughput matters, but is not the recommended default.
 - A saved order by itself adds no periodic probing.
 - The UI's live mode sends concurrent probes every five seconds only while the
   tab is visible; this can keep the radio awake during testing.
-- A management outbound with service forwarding keeps one tsnet client online.
-  Configure only one to avoid keeping every provider entry alive.
+- A management outbound with service forwarding keeps one tsnet client online
+  by default. Set `service-forwards-lazy: true` to make the forward follow the
+  outbound's normal lazy startup instead.
 - Idle Dropbear is normally a small additional cost.
 - Continuously running TCP adbd costs more and expands the attack surface, so
   it is disabled by default and is best enabled only for scrcpy sessions.
