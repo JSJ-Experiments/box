@@ -97,3 +97,7 @@ if [ -f "$file_settings" ] && [ -r "$file_settings" ] && [ -s "$file_settings" ]
 fi
 
 start_inotifyd
+
+if [ "${enable_mihomo_auto_route:-false}" = "true" ] && [ -x "${scripts_dir}/net.route-switch.sh" ]; then
+  "${scripts_dir}/net.route-switch.sh" --boot >/dev/null 2>&1 &
+fi

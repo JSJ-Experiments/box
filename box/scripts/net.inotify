@@ -358,4 +358,7 @@ if [ "${events}" = "w" ]; then
     net_log_info "未检测到运行中的核心进程，跳过防回环规则更新"
   fi
   apply_network_control_policy
+  if [ "${enable_mihomo_auto_route:-false}" = "true" ] && [ -x "${SCRIPTS_DIR}/net.route-switch.sh" ]; then
+    "${SCRIPTS_DIR}/net.route-switch.sh" --async >/dev/null 2>&1 &
+  fi
 fi
