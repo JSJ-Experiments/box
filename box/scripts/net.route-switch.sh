@@ -21,9 +21,12 @@ if [ "${enable_mihomo_auto_route:-false}" != "true" ]; then
 fi
 
 API="${mihomo_auto_route_api:-http://127.0.0.1:9090}"
-ROUTE_GROUP="${mihomo_auto_route_group:-Auto Route}"
-CELL_TARGET="${mihomo_auto_route_cell_target:-Cellular CM6}"
-WIFI_TARGET="${mihomo_auto_route_wifi_target:-Campus CT}"
+ROUTE_GROUP="${mihomo_auto_route_group:-Auto ARM}"
+CELL_TARGET="${mihomo_auto_route_cell_target:-ARM CM6}"
+WIFI_TARGET="${mihomo_auto_route_wifi_target:-ARM CT}"
+TSJP_GROUP="${mihomo_auto_tsjp_group:-}"
+TSJP_CELL_TARGET="${mihomo_auto_tsjp_cell_target:-TSJP CM6}"
+TSJP_WIFI_TARGET="${mihomo_auto_tsjp_wifi_target:-TSJP CT}"
 CLEAN_GROUP="${mihomo_auto_clean_group:-}"
 CLEAN_CELL_TARGET="${mihomo_auto_clean_cell_target:-cf-hu-cm6-pc-via-arm}"
 CLEAN_WIFI_TARGET="${mihomo_auto_clean_wifi_target:-Clean IP CT}"
@@ -135,31 +138,31 @@ fi
 
 if [ "${profile}" = "cm6" ]; then
   route_target="${CELL_TARGET}"
+  tsjp_target="${TSJP_CELL_TARGET}"
   clean_target="${CLEAN_CELL_TARGET}"
 else
   route_target="${WIFI_TARGET}"
+  tsjp_target="${TSJP_WIFI_TARGET}"
   clean_target="${CLEAN_WIFI_TARGET}"
 fi
 
-ok1=1
-if [ -n "${ROUTE_GROUP}" ] && [ -n "${route_target}" ]; then
-  ok1=0
-  route_enc=$(url_encode_path "${ROUTE_GROUP}")
+switch_group() {
+  local grp="$1"
+  local tgt="$2"
+  local enc
+  [ -z "${grp}" ] || [ -z "${tgt}" ] && return 0
+  enc=$(url_encode_path "${grp}")
   curl -sf --max-time 2 -X PUT -H "Content-Type: application/json" \
-    -d "{\"name\":\"${route_target}\"}" "${API}/proxies/${route_enc}" >/dev/null 2>&1 && ok1=1
-fi
+    -d "{\"name\":\"${tgt}\"}" "${API}/proxies/${enc}" >/dev/null 2>&1
+}
 
-ok2=1
-if [ -n "${CLEAN_GROUP}" ] && [ -n "${clean_target}" ]; then
-  ok2=0
-  clean_enc=$(url_encode_path "${CLEAN_GROUP}")
-  curl -sf --max-time 2 -X PUT -H "Content-Type: application/json" \
-    -d "{\"name\":\"${clean_target}\"}" "${API}/proxies/${clean_enc}" >/dev/null 2>&1 && ok2=1
-fi
+ok1=1; switch_group "${ROUTE_GROUP}" "${route_target}" || ok1=0
+ok2=1; switch_group "${TSJP_GROUP}" "${tsjp_target}" || ok2=0
+ok3=1; switch_group "${CLEAN_GROUP}" "${clean_target}" || ok3=0
 
-if [ "${ok1}" = "1" ] && [ "${ok2}" = "1" ]; then
+if [ "${ok1}" = "1" ] && [ "${ok2}" = "1" ] && [ "${ok3}" = "1" ]; then
   printf '%s\n' "${profile}" > "${STATE_FILE}"
-  log_msg "switched -> ${profile} (${detail}): ${ROUTE_GROUP}=${route_target}${CLEAN_GROUP:+, ${CLEAN_GROUP}=${clean_target}}"
+  log_msg "switched -> ${profile} (${detail}): ${ROUTE_GROUP}=${route_target}${TSJP_GROUP:+, ${TSJP_GROUP}=${tsjp_target}}${CLEAN_GROUP:+, ${CLEAN_GROUP}=${clean_target}}"
 else
-  log_msg "api_error (${detail}): ok1=${ok1} ok2=${ok2}"
+  log_msg "api_error (${detail}): ok1=${ok1} ok2=${ok2} ok3=${ok3}"
 fi
